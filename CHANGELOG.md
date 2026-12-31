@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## `v13.4.0` — Iris - 2026-12-31
+
+A backward-compatible, additive minor — the **content-addressed assets** release. Serialized systems can now reference a sprite texture by content hash instead of embedding it, so texture bytes can live on a CDN and be fetched and decoded once per load. Fully opt-in; existing inline-base64 systems are untouched.
+
+### Added
+
+- **Content-addressed texture references.** A `Texture` initializer may carry a `textureRef: { hash, mime }` in place of (or alongside) the inline base64 `texture`. You supply a `resolveAsset(ref) => Promise<url>` via the options argument to `System.fromJSONAsync`, and the library loads the texture from the resolved URL:
+  ```js
+  const system = await System.fromJSONAsync(json, THREE, {
+    resolveAsset: async ({ hash, mime }) => `https://cdn.example.com/${hash}`,
+  });
+  ```
+  - **Content-addressed** — `hash` is the asset's identity (sha256 over the raw bytes). The same texture reused across systems resolves to the same hash and is fetched + decoded **once per load** (built-in dedup cache).
+  - **CDN-friendly** — lift texture bytes out of the JSON and serve them from a CDN keyed by hash (immutable, cacheable). Ideal for editors/galleries shipping many systems.
+  - `textureRef` takes precedence over an inline `texture` when both are present; a `textureRef` with no `resolveAsset` supplied rejects with a clear error.
+- **New public API / types** — the `resolveAsset` option on `System.fromJSONAsync`, plus exported types `AssetRef`, `AssetResolver`, `FromJSONAsyncOptions`.
+
+### Notes
+
+- Purely additive — inline base64 `texture` works exactly as before and needs no resolver. Producing, hashing, storing and deduplicating refs is the consumer's job; the library only *reads* them.
+- A `load-texture-from-uri` sandbox example demonstrates the full `textureRef → resolveAsset → URL` path.
+
 ## `v13.3.0` — Helix - 2026-09-19
 
 A backward-compatible, additive minor — the **flow & shapes** release. Two new flow-field behaviours make organic, swirling motion first-class, and four parametric emission zones open up a whole category of AoE/spell shapes. Everything is opt-in, deterministic (seeded, spec 02), and applies over the untouched existing API — nothing changes for effects that don't use it.
