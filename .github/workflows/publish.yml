@@ -9,12 +9,22 @@ on:
 jobs:
   publish-npm:
     runs-on: ubuntu-latest
+    # OIDC trusted publishing: the runner mints a short-lived identity token that
+    # npm trusts (configured as a trusted publisher on the package), so no
+    # long-lived NPM_TOKEN secret is needed and provenance is attached.
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           registry-url: https://registry.npmjs.org/
+
+      # Trusted publishing (OIDC) requires npm >= 11.5.1; node 20 ships an older npm.
+      - name: Update npm
+        run: npm install -g npm@latest
 
       - name: Install packages
         run: npm install
@@ -35,10 +45,8 @@ jobs:
             PRERELEASE_ID="${VERSION#*-}"
             DIST_TAG="${PRERELEASE_ID%%.*}"
             echo "Publishing prerelease $VERSION under dist-tag '$DIST_TAG'"
-            npm publish --access public --tag "$DIST_TAG"
+            npm publish --provenance --access public --tag "$DIST_TAG"
           else
             echo "Publishing $VERSION under dist-tag 'latest'"
-            npm publish --access public
+            npm publish --provenance --access public
           fi
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.THREE_NEBULA_NPM_PUBLISH_TOKEN}}
