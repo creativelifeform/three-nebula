@@ -19,10 +19,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           registry-url: https://registry.npmjs.org/
 
-      # Trusted publishing (OIDC) requires npm >= 11.5.1; node 20 ships an older npm.
+      # Trusted publishing (OIDC) requires a recent npm; the latest npm major also
+      # requires Node >= 22.22, so we run publishes on Node 22 (not 20).
       - name: Update npm
         run: npm install -g npm@latest
 
